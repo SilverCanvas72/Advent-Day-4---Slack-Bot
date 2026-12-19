@@ -1,14 +1,20 @@
 import { App  } from "@slack/bolt";
 import { config } from "dotenv";
+import { VercelReceiver } from "@vercel/slack-bolt";
 
 config();
+
+const receiver = new VercelReceiver();
 
 console.log('secret loaded:', process.env.SLACK_SIGNING_SECRET?.length)
 
 
 const app = new App({
     token: process.env.SLACK_BOT_TOKEN!,
-    signingSecret: process.env.SLACK_SIGNING_SECRET!
+    signingSecret: process.env.SLACK_SIGNING_SECRET!,
+    receiver,
+    deferInitialization: true,
+
 });
 
 // React with waving Cat when a member sends a message containing 'Hello'
@@ -28,7 +34,7 @@ app.message('codeword', async ({message, say}) => {
         message.subtype === undefined ||
         message.subtype === 'bot_message' ||
         message.subtype === 'file_share' ||
-        message.subtype === 'thread_boradcast'
+        message.subtype === 'thread_broadcast'
     ) {
         await say(`How did you guess the secret word?`);
         await say(`Well Congrats!`);
@@ -45,7 +51,7 @@ app.message('ExtraSuprise', async ({message, say}) => {
         message.subtype === undefined ||
         message.subtype === 'bot_message' ||
         message.subtype === 'file_share' ||
-        message.subtype === 'thread_boradcast'
+        message.subtype === 'thread_broadcast'
     ) {
         await say(`*Wow!* You found the extra suprise as well`);
         await say(`Well Here you go!`);
@@ -76,17 +82,13 @@ app.message('ExtraSuprise', async ({message, say}) => {
 
 
 // Send welcome message when someone joins channel
-(async () => {
-    app.event("member_joined_channel", async ({ event, say}) => {
-            if (event.channel === process.env.CHANNEL_ID) {
-                await say(`Greetings <@${event.user}>. Somehow you have stumbled upon this humble channel`)
-                await say(`Thank you for stopping by ❤️✨`)
-            }
-    });
 
-    await app.start(process.env.PORT || 3000);
+app.event("member_joined_channel", async ({ event, say}) => {
+        if (event.channel === process.env.CHANNEL_ID) {
+            await say(`Greetings <@${event.user}>. Somehow you have stumbled upon this humble channel`)
+            await say(`Thank you for stopping by ❤️✨`)
+        }
+});
 
 
-    app.logger.info('Your Slack bot is running!');
-})();
-
+export default { fetch: receiver.fetch };
